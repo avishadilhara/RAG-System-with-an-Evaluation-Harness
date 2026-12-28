@@ -1,82 +1,124 @@
-# Project 2: RAG System with an Evaluation Harness
+# Project 2: RAG with an Evaluation Harness (Task Guide)
 
-## Goal
-Answer questions from a document set with citations, say "I don't know" when the answer is missing, and prove quality with numbers.
+## Purpose
+Language models can give confident answers that are wrong or unsupported. This project builds a question-answering system that retrieves passages from real documents, cites them, declines when the evidence is missing, and **measures** how well it does each of these.
 
-## Corpus (proposed)
-A few chapters of the PostgreSQL documentation. Public and full of exact terms.
+## Intended impact
+**For users**
+- Find answers in long documentation without reading every page.
+- Check each answer against its source.
+
+**For your career**
+- Shows retrieval, API, database, testing and deployment skills in one project.
+- Gives you measured decisions to discuss in interviews, such as whether hybrid search or reranking helped.
+
+**Reuse**
+- The pipeline and eval harness can be adapted to other document sets, such as manuals or internal policies.
+
+These are goals, not results. Replace them with your measured scores once you have them. A portfolio demo is not ready for high-stakes use.
+
+## How to work
+- Do the tasks in order. Finish the "Done when" check before moving on.
+- One branch and pull request per task. Describe what changed and why.
+- Stuck for 45 minutes? Write down the problem, what you expected, what happened and what you tried. Then ask for help.
+- Log each experiment in `DECISIONS.md`: Problem → Measure → Hypothesis → Experiment → Result.
 
 ## Stack
-| Layer | Choice |
-|---|---|
-| Language | Python |
-| API | FastAPI + Pydantic |
-| Database | Neon Postgres + pgvector |
-| Keyword search | Postgres full-text search |
-| Embeddings | Gemini Embedding API, 768 dimensions |
-| Answer model | Groq, OpenRouter as fallback |
-| Reranker | Hosted API, only if evals show a need |
-| Evals and tests | Own Python script + pytest |
-| CI | GitHub Actions |
-| Hosting | Vercel |
-| Demo UI | Page in AviDev Labs (Next.js) |
+Python, FastAPI, Neon Postgres + pgvector, Gemini embeddings, Groq (OpenRouter fallback), pytest, GitHub Actions, Vercel, Next.js demo page.
 
-## Architecture
-- **Ingestion:** load → clean → chunk → embed → store
-- **Query:** embed question → vector + keyword search → merge → (rerank) → generate answer with citations
+---
 
-## Plan
+## Task 1: Define "correct"
+- [ ] Pick a few PostgreSQL documentation chapters (proposed corpus). Record the version and licence.
+- [ ] Write 10 questions by hand: 2 exact-term, 2 paraphrased, 2 unanswerable, 4 of your choice.
+- [ ] Save them in `evals/questions.jsonl`:
 
-### Before week 3
-- [ ] Confirm the corpus and check its licence
-- [ ] Write 10 questions by hand with their answer passages (2 exact-term, 2 paraphrased, 2 unanswerable, 4 of your choice)
+```json
+{"id": "q01", "question": "...", "type": "exact", "source": "page-name#section", "evidence": "sentence copied from the doc"}
+```
 
-### Week 3: Baseline
-- [ ] Set up repo, database and environment variables
-- [ ] Ingestion and chunking
-- [ ] Vector search and a simple answer endpoint
-- [ ] Grow the test set to 40–50 questions
-- [ ] Record baseline scores
+**Tip:** label the evidence text, not a chunk ID. Chunk IDs change when you change chunking.
 
-**Done when:** one command runs the evals and prints a score table.
+**Done when:** you can point to the answer for every answerable question.
 
-### Week 4: Hybrid search
-- [ ] Add full-text search
-- [ ] Merge results with reciprocal rank fusion
-- [ ] Compare against the baseline
+## Task 2: Set up the project
+- [ ] Create folders: `app/`, `ingest/`, `evals/`, `tests/`.
+- [ ] Add `.env` to `.gitignore` before your first commit. Commit a `.env.example`.
+- [ ] Create the Neon database and run `CREATE EXTENSION vector;`
+- [ ] Create a `chunks` table: `id`, `source`, `section`, `content`, `content_hash`, `embedding vector(768)`, `embedding_model`.
+- [ ] Add a `/health` endpoint.
 
-**Done when:** you can name which questions improved or got worse.
+**Done when:** the app starts and can query the database.
 
-### Week 5: Reranking and citations
-- [ ] Test a reranker and measure added delay
-- [ ] Return cited answers
-- [ ] Refuse when evidence is weak
+## Task 3: Ingest and chunk
+- [ ] Load the pages and remove navigation and footers.
+- [ ] Split by headings first, then by size. Start near 400 tokens with 50 overlap. This is a starting guess, not a rule.
+- [ ] Keep code blocks whole.
+- [ ] Print 20 random chunks and **read them**.
 
-**Done when:** you have a keep-or-drop decision for the reranker, backed by numbers.
+**Done when:** each chunk you read makes sense on its own, and running ingestion twice creates no duplicates.
 
-### Week 6: Ship
-- [ ] Run tests and evals in GitHub Actions
-- [ ] Deploy with rate limits
-- [ ] Demo page and README with results
+## Task 4: Embed and store
+- [ ] Check the current Gemini embedding model name and limits.
+- [ ] Request 768 dimensions. Follow the docs for embedding documents and queries differently.
+- [ ] Skip chunks whose hash and model are already stored.
+- [ ] Retry 429 errors with increasing delays.
 
-**Done when:** a reviewer can try it and reproduce your scores.
+**Done when:** all chunks have vectors and a second run makes no API calls.
 
-## Metrics
-| Metric | What it tells you |
-|---|---|
-| Recall@5 | Share of relevant passages found in the top 5 |
-| MRR | How high the first relevant passage ranks |
-| Faithfulness | Whether the answer is supported by the passages |
-| Refusal accuracy | Whether it declines unanswerable questions |
-| Latency (p95) | How slow the slower requests are |
+## Task 5: Vector search
+- [ ] Write `search(question, k=5)` using cosine distance (`<=>`).
+- [ ] Run your 10 questions and read the results.
+- [ ] Skip the vector index while the data is small; exact search is accurate and fast enough.
 
-Set targets after you have the baseline.
+**Done when:** you can explain each miss.
 
-## Risks
-- **Free-tier rate limits:** cache embeddings, retry with backoff.
-- **Changing the embedding model:** requires re-embedding everything.
-- **Leaked keys:** keep them server-side and out of Git.
-- **Scope creep:** no agents or extra features before week 6 is done.
+## Task 6: Build the eval harness
+- [ ] Grow to 40–50 questions. Keep 10 aside and don't tune against them.
+- [ ] Count a hit when a returned chunk contains the evidence.
+- [ ] Compute Recall@5 and MRR.
+- [ ] Save results with the settings used (chunk size, model, k).
 
-## Decision log (`DECISIONS.md`)
-For each issue: Problem → Measure → Hypothesis → Experiment → Result.
+**Done when:** `python -m evals.run` prints a baseline table.
+
+## Task 7: Generate cited answers
+- [ ] Give the model numbered passages and ask it to cite them.
+- [ ] Tell it to answer only from the passages, or say it doesn't know.
+- [ ] Check that every citation number exists.
+- [ ] Add `POST /ask` with input length limits and timeouts.
+- [ ] Score faithfulness and refusals. Check 10 by hand, especially if a model is the judge.
+
+**Done when:** answers have valid sources and unanswerable questions are mostly refused.
+
+## Task 8: Hybrid search
+- [ ] Add a `tsvector` column with a GIN index.
+- [ ] Merge both result lists with reciprocal rank fusion: score = sum of `1 / (60 + rank)`.
+- [ ] Compare with the baseline, question by question.
+
+**Tip:** `websearch_to_tsquery` requires all terms by default, so long questions may return nothing. Check this.
+
+**Done when:** you have decided to keep or drop it, with numbers.
+
+## Task 9: Try a reranker
+- [ ] Do this only if the right passage is often retrieved but ranked low.
+- [ ] Retrieve 20, rerank, keep 5.
+- [ ] Measure the change in MRR and latency.
+
+**Done when:** the decision is logged, even if the answer is "not needed".
+
+## Task 10: Test and automate
+- [ ] Unit-test chunking, rank fusion and citation checks, with no real API calls.
+- [ ] Run tests in GitHub Actions on each pull request.
+- [ ] Run retrieval evals too, and fail if scores drop below your agreed threshold.
+- [ ] Store keys in GitHub secrets.
+
+**Done when:** a deliberately broken change fails the pipeline.
+
+## Task 11: Deploy and present
+- [ ] Deploy the API to Vercel.
+- [ ] Add rate limiting that works across serverless instances, for example a counter in Postgres.
+- [ ] Add the demo page to AviDev Labs, calling the API without exposing keys.
+- [ ] Write the README: problem, diagram, setup, results table, limitations.
+- [ ] Run the 10 held-back questions once and report the score.
+
+**Done when:** someone else can try the demo and follow your README.
