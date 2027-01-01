@@ -44,13 +44,15 @@ Python, FastAPI, Neon Postgres + pgvector, Gemini embeddings, Groq (OpenRouter f
 **Done when:** you can point to the answer for every answerable question.
 
 ## Task 2: Set up the project
-- [ ] Create folders: `app/`, `ingest/`, `evals/`, `tests/`.
-- [ ] Add `.env` to `.gitignore` before your first commit. Commit a `.env.example`.
-- [ ] Create the Neon database and run `CREATE EXTENSION vector;`
-- [ ] Create a `chunks` table: `id`, `source`, `section`, `content`, `content_hash`, `embedding vector(768)`, `embedding_model`.
-- [ ] Add a `/health` endpoint.
+- [x] Create folders: `app/`, `ingest/`, `evals/`, `tests/`.
+- [x] Add `.env` to `.gitignore` before your first commit. Commit a `.env.example`.
+- [x] Create the Neon database and run `CREATE EXTENSION vector;`
+- [x] Create a `chunks` table: `id`, `source`, `section`, `content`, `content_hash`, `embedding vector(768)`, `embedding_model`.
+- [x] Add a `/health` endpoint.
 
 **Done when:** the app starts and can query the database.
+
+**Verification:** Confirmed the required folders, verified `.env` is ignored and `.env.example` is tracked, inspected the Neon `vector` extension and `chunks` table, and checked that `/health` returned HTTP 200 with the database connected. The health endpoint tests passed.
 
 ## Task 3: Ingest and chunk
 - [ ] Load the pages and remove navigation and footers.

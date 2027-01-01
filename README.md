@@ -34,6 +34,16 @@ The evaluation harness is the core of the project: changes to retrieval are judg
 
 The first document set is planned to be selected chapters of the PostgreSQL documentation.
 
+## Run the API locally
+
+Copy `.env.example` to `.env`, set `DATABASE_URL` to your Neon connection string, then run:
+
+```bash
+uv run --env-file .env fastapi dev app/api/api.py
+```
+
+`GET /health` checks the database with `SELECT 1`; it returns HTTP 503 if `DATABASE_URL` is missing or the database is unavailable. Do not commit `.env`.
+
 ## Results
 Not measured yet.
 
