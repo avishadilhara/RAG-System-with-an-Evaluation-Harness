@@ -29,15 +29,17 @@ Python, FastAPI, Neon Postgres + pgvector, Gemini embeddings, Groq (OpenRouter f
 ---
 
 ## Task 1: Define "correct"
-- [ ] Pick a few PostgreSQL documentation chapters (proposed corpus). Record the version and licence.
-- [ ] Write 10 questions by hand: 2 exact-term, 2 paraphrased, 2 unanswerable, 4 of your choice.
-- [ ] Save them in `evals/questions.jsonl`:
+- [x] Pick a few PostgreSQL documentation chapters (proposed corpus). Record the version and licence.
+- [x] Write 10 questions by hand: 2 exact-term, 2 paraphrased, 2 unanswerable, 4 of your choice.
+- [x] Save them in `evals/questions.jsonl`:
 
 ```json
 {"id": "q01", "question": "...", "type": "exact", "source": "page-name#section", "evidence": "sentence copied from the doc"}
 ```
 
 **Tip:** label the evidence text, not a chunk ID. Chunk IDs change when you change chunking.
+
+**Verification:** The 10 questions are saved with the requested mix: q01-q02 exact-term, q03-q04 paraphrased, q05-q06 unanswerable, and q07-q10 developer-selected. The seven answerable questions' sources and evidence were checked against PostgreSQL 19.0. The three unanswerable questions have no source in the current seven-page corpus. The corpus version and legal notice are recorded in `CORPUS.md`.
 
 **Done when:** you can point to the answer for every answerable question.
 

@@ -5,6 +5,6 @@
 {"id":"q05","question":"How do I configure logical replication in PostgreSQL?","type":"unanswerable","source":null,"evidence":null}
 {"id":"q06","question":"How do I install PostgreSQL on Windows?","type":"unanswerable","source":null,"evidence":null}
 {"id":"q07","question":"What makes a standby server a hot standby?","type":"exact","source":"warm-standby.html#WARM-STANDBY","evidence":"A standby server can also be used for read-only queries, in which case it is called a hot standby server."}
-{"id":"q08","question":"What is the result of a value expression sometimes called?","type":"exact","source":"sql-expressions.html#SQL-EXPRESSIONS","evidence":"The result of a value expression is sometimes called a scalar, to distinguish it from the result of a table expression (which is a table)."}
+{"id":"q08","question":"What is the result of a value expression sometimes called?","type":"paraphrased","source":"sql-expressions.html#SQL-EXPRESSIONS","evidence":"The result of a value expression is sometimes called a scalar, to distinguish it from the result of a table expression (which is a table)."}
 {"id":"q09","question":"What does a composite type represent in PostgreSQL?","type":"exact","source":"rowtypes.html#ROWTYPES","evidence":"A composite type represents the structure of a row or record; it is essentially just a list of field names and their data types."}
-{"id":"q10","question":"What are the three fundamentally different approaches to backing up PostgreSQL data?","type":"exact","source":"backup.html#BACKUP","evidence":"SQL dump; File system level backup; Continuous archiving."}
+{"id":"q10","question":"What are the three fundamentally different approaches to backing up PostgreSQL data?","type":"unanswerable","source":null,"evidence":null}
