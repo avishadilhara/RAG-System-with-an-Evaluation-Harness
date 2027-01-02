@@ -55,12 +55,14 @@ Python, FastAPI, Neon Postgres + pgvector, Gemini embeddings, Groq (OpenRouter f
 **Verification:** Confirmed the required folders, verified `.env` is ignored and `.env.example` is tracked, inspected the Neon `vector` extension and `chunks` table, and checked that `/health` returned HTTP 200 with the database connected. The health endpoint tests passed.
 
 ## Task 3: Ingest and chunk
-- [ ] Load the pages and remove navigation and footers.
-- [ ] Split by headings first, then by size. Start near 400 tokens with 50 overlap. This is a starting guess, not a rule.
-- [ ] Keep code blocks whole.
-- [ ] Print 20 random chunks and **read them**.
+- [x] Load the pages and remove navigation and footers.
+- [x] Split by headings first, then by size. Start near 400 tokens with 50 overlap. This is a starting guess, not a rule.
+- [x] Keep code blocks whole.
+- [x] Print 20 random chunks and **read them**.
 
 **Done when:** each chunk you read makes sense on its own, and running ingestion twice creates no duplicates.
+
+**Verification:** Read 20 randomly selected chunks. Preserved list-item separation after identifying it was lost during Markdown parsing. Unit tests verify that rerunning ingestion with the same source and content hashes inserts no additional chunks. The live database rerun was not verified because `DATABASE_URL` was not available in the process environment.
 
 ## Task 4: Embed and store
 - [ ] Check the current Gemini embedding model name and limits.

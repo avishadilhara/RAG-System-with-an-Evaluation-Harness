@@ -44,6 +44,16 @@ uv run --env-file .env fastapi dev app/api/api.py
 
 `GET /health` checks the database with `SELECT 1`; it returns HTTP 503 if `DATABASE_URL` is missing or the database is unavailable. Do not commit `.env`.
 
+## Ingest the PostgreSQL documentation
+
+With `DATABASE_URL` set as above, run:
+
+```bash
+uv run --env-file .env python -m ingest.pipeline
+```
+
+This loads the seven PostgreSQL 19 pages listed in `CORPUS.md`, chunks their cleaned text, and skips matching source/content hashes on sequential reruns. It does not create tables or generate embeddings. Concurrent runs are not coordinated; duplicate protection for simultaneous runs depends on a database uniqueness constraint, which has not been verified.
+
 ## Results
 Not measured yet.
 
