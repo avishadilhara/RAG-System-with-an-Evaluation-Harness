@@ -65,12 +65,14 @@ Python, FastAPI, Neon Postgres + pgvector, Gemini embeddings, Groq (OpenRouter f
 **Verification:** Read 20 randomly selected chunks. Preserved list-item separation and corrected overlap across code blocks after finding these issues during review. All 24 unit tests pass. In the live database, the first ingestion inserted 122 chunks and the second inserted 0; a follow-up query found 122 rows across the seven corpus sources, with no duplicate `(source, content_hash)` pairs. The current table has no uniqueness constraint on that pair, so simultaneous ingestion runs are not protected against duplicates.
 
 ## Task 4: Embed and store
-- [ ] Check the current Gemini embedding model name and limits.
-- [ ] Request 768 dimensions. Follow the docs for embedding documents and queries differently.
-- [ ] Skip chunks whose hash and model are already stored.
-- [ ] Retry 429 errors with increasing delays.
+- [x] Check the Gemini embedding model and limits. Use `gemini-embedding-001` for text retrieval; Gemini's available rate limits vary by project and usage tier.
+- [x] Request 768 dimensions. Use `RETRIEVAL_DOCUMENT` for chunks and `RETRIEVAL_QUERY` for queries.
+- [x] Skip chunks whose hash and model are already stored.
+- [x] Retry 429 errors with bounded exponential delays.
 
 **Done when:** all chunks have vectors and a second run makes no API calls.
+
+**Verification:** All 33 unit tests pass, including mocked checks for 768 dimensions, document/query task types, 429 retries, and a second run making no API calls. A live smoke test generated one `gemini-embedding-001` vector and verified pgvector write/read inside a transaction, then rolled it back. The full corpus has not yet been embedded and a second full ingestion run has not been tested, so the "Done when" check remains outstanding. Gemini model and rate-limit documentation: [Embeddings](https://ai.google.dev/gemini-api/docs/embeddings) and [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).
 
 ## Task 5: Vector search
 - [ ] Write `search(question, k=5)` using cosine distance (`<=>`).
