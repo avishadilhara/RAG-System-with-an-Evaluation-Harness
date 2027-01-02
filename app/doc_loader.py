@@ -113,7 +113,12 @@ class _DocumentationHTMLParser(HTMLParser):
             self._newline()
             self._append("#" * HEADING_TAGS[tag] + " ")
         elif tag in BLOCK_TAGS or tag in {"ul", "ol"}:
-            self._newline()
+            if not (
+                tag == "p"
+                and self.parts
+                and self.parts[-1].endswith("- ")
+            ):
+                self._newline()
         elif tag == "li":
             self._newline(1)
             self._append("- ")

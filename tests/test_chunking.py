@@ -96,6 +96,22 @@ class ChunkDocumentTests(unittest.TestCase):
         self.assertIn(code, code_chunks[0].content)
         self.assertGreater(estimate_token_count(code_chunks[0].content), 12)
 
+    def test_does_not_overlap_prose_across_a_code_block(self) -> None:
+        document = LoadedDocument(
+            source="https://example.test/docs.html",
+            content=(
+                "## Example\n\n"
+                "Before alpha beta gamma delta epsilon.\n\n"
+                "```sql\nSELECT 1;\n```\n\n"
+                "After zeta eta theta iota kappa."
+            ),
+        )
+
+        chunks = chunk_document(document, max_tokens=12, overlap_tokens=3)
+
+        after_chunk = next(chunk for chunk in chunks if "After zeta" in chunk.content)
+        self.assertNotIn("Before alpha", after_chunk.content)
+
     def test_does_not_treat_heading_inside_code_as_a_section(self) -> None:
         document = LoadedDocument(
             source="https://example.test/docs.html",
@@ -107,6 +123,42 @@ class ChunkDocumentTests(unittest.TestCase):
         self.assertEqual(len(chunks), 1)
         self.assertEqual(chunks[0].section, "SQL")
         self.assertIn("## Not a heading", chunks[0].content)
+
+    def test_preserves_separate_list_items(self) -> None:
+        document = LoadedDocument(
+            source="https://example.test/docs.html",
+            content=(
+                "## Serializable\n\n"
+                "- First condition for a serialization failure.\n"
+                "- Second condition for a serialization failure."
+            ),
+        )
+
+        chunks = chunk_document(document)
+
+        self.assertEqual(len(chunks), 1)
+        self.assertIn(
+            "- First condition for a serialization failure.\n\n"
+            "- Second condition for a serialization failure.",
+            chunks[0].content,
+        )
+
+    def test_list_item_at_chunk_boundary_keeps_its_marker(self) -> None:
+        document = LoadedDocument(
+            source="https://example.test/docs.html",
+            content=(
+                "## Topic\n\n"
+                "- Alpha beta gamma delta epsilon.\n\n"
+                "- Zeta eta theta iota kappa."
+            ),
+        )
+
+        chunks = chunk_document(document, max_tokens=12, overlap_tokens=3)
+
+        self.assertEqual(len(chunks), 2)
+        self.assertIn("- Alpha beta gamma delta epsilon.", chunks[0].content)
+        self.assertIn("- Zeta eta theta iota kappa.", chunks[1].content)
+        self.assertNotIn("Alpha beta", chunks[1].content)
 
     def test_rejects_invalid_size_settings(self) -> None:
         document = LoadedDocument(

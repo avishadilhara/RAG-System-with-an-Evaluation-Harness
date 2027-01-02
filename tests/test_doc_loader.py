@@ -18,6 +18,10 @@ POSTGRESQL_PAGE = """
           <tr><th>Level</th><th>Behavior</th></tr>
           <tr><td>Read committed</td><td>Uses a snapshot</td></tr>
         </table>
+        <ul>
+          <li><p>First list item.</p></li>
+          <li><p>Second list item.</p></li>
+        </ul>
         <pre>SELECT 1;
   SELECT 2;</pre>
       </div>
@@ -35,6 +39,9 @@ class CleanHTMLTests(unittest.TestCase):
         self.assertIn("## Constraints", content)
         self.assertIn("Constraints protect `table` data.", content)
         self.assertIn("Read committed | Uses a snapshot", content)
+        self.assertIn("- First list item.", content)
+        self.assertIn("- Second list item.", content)
+        self.assertNotRegex(content, r"(?m)^-\s*$")
         self.assertIn("SELECT 1;\n  SELECT 2;", content)
         self.assertNotIn("Site navigation", content)
         self.assertNotIn("Previous / Up / Next", content)

@@ -9,6 +9,7 @@ _TOKEN_PATTERN = re.compile(r"\w+|[^\w\s]", re.UNICODE)
 _HEADING_PATTERN = re.compile(r"^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$")
 _FENCE_PATTERN = re.compile(r"^\s*(`{3,}|~{3,})")
 _FENCE_CLOSE_PATTERN = re.compile(r"^\s*(`+|~+)\s*$")
+_LIST_ITEM_PATTERN = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 
 
 @dataclass(frozen=True)
@@ -20,7 +21,7 @@ class DocumentChunk:
 
 @dataclass(frozen=True)
 class _Block:
-    kind: Literal["heading", "text", "code"]
+    kind: Literal["heading", "list", "text", "code"]
     content: str
     level: int = 0
 
@@ -104,6 +105,12 @@ def _parse_markdown(content: str) -> list[_Block]:
             blocks.append(
                 _Block("heading", heading.group(2).strip(), len(heading.group(1)))
             )
+        elif _LIST_ITEM_PATTERN.match(line) or " | " in line:
+            flush_paragraph()
+            kind: Literal["list", "text"] = (
+                "list" if _LIST_ITEM_PATTERN.match(line) else "text"
+            )
+            blocks.append(_Block(kind, line.strip()))
         elif line.strip():
             paragraph.append(line)
         else:
@@ -207,6 +214,24 @@ def chunk_document(
                 add_text(piece)
             continue
 
+        if block.kind == "list":
+            token_count = estimate_token_count(block.content)
+            limit = body_limit()
+            if token_count > limit:
+                reset_body(None)
+                for piece in _split_prose(block.content, limit, 0):
+                    add_text(piece)
+                prose_history = ""
+                continue
+
+            if body_parts and body_token_count + token_count > limit:
+                reset_body(None)
+            body_parts.append(block.content)
+            body_token_count += token_count
+            has_new_content = True
+            prose_history = ""
+            continue
+
         code_tokens = estimate_token_count(block.content)
         limit = body_limit()
         if code_tokens > limit:
@@ -214,7 +239,8 @@ def chunk_document(
             body_parts.append(block.content)
             body_token_count = code_tokens
             has_new_content = True
-            reset_body(overlap_tokens)
+            prose_history = ""
+            reset_body(None)
             continue
 
         if body_parts and body_token_count + code_tokens > limit:
@@ -222,6 +248,7 @@ def chunk_document(
         body_parts.append(block.content)
         body_token_count += code_tokens
         has_new_content = True
+        prose_history = ""
 
     reset_body(None)
     return chunks
