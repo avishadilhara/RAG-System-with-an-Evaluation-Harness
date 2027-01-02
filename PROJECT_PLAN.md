@@ -62,7 +62,7 @@ Python, FastAPI, Neon Postgres + pgvector, Gemini embeddings, Groq (OpenRouter f
 
 **Done when:** each chunk you read makes sense on its own, and running ingestion twice creates no duplicates.
 
-**Verification:** Read 20 randomly selected chunks. Preserved list-item separation after identifying it was lost during Markdown parsing. Unit tests verify that rerunning ingestion with the same source and content hashes inserts no additional chunks. The live database rerun was not verified because `DATABASE_URL` was not available in the process environment.
+**Verification:** Read 20 randomly selected chunks. Preserved list-item separation and corrected overlap across code blocks after finding these issues during review. All 24 unit tests pass. In the live database, the first ingestion inserted 122 chunks and the second inserted 0; a follow-up query found 122 rows across the seven corpus sources, with no duplicate `(source, content_hash)` pairs. The current table has no uniqueness constraint on that pair, so simultaneous ingestion runs are not protected against duplicates.
 
 ## Task 4: Embed and store
 - [ ] Check the current Gemini embedding model name and limits.

@@ -52,7 +52,7 @@ With `DATABASE_URL` set as above, run:
 uv run --env-file .env python -m ingest.pipeline
 ```
 
-This loads the seven PostgreSQL 19 pages listed in `CORPUS.md`, chunks their cleaned text, and skips matching source/content hashes on sequential reruns. It does not create tables or generate embeddings. Concurrent runs are not coordinated; duplicate protection for simultaneous runs depends on a database uniqueness constraint, which has not been verified.
+This loads the seven PostgreSQL 19 pages listed in `CORPUS.md`, chunks their cleaned text, and skips matching source/content hashes on sequential reruns. It does not create tables or generate embeddings. The current database has no unique constraint on `(source, content_hash)`, so run ingestion sequentially; simultaneous runs are not protected against duplicates.
 
 ## Results
 Not measured yet.
