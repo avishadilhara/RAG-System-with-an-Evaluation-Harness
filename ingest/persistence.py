@@ -1,10 +1,17 @@
 import hashlib
 import unicodedata
 from collections.abc import Iterable
+from typing import TypedDict
 
 from psycopg import Connection
 
 from app.chunking import DocumentChunk
+from ingest.embeddings import EMBEDDING_DIMENSIONS
+
+
+class ChunkForEmbedding(TypedDict):
+    id: int
+    content: str
 
 
 def normalize_chunk_content(content: str) -> str:
@@ -71,3 +78,43 @@ def persist_chunks(
         inserted += 1
 
     return inserted
+
+
+def chunks_missing_embedding(
+    connection: Connection,
+    embedding_model: str,
+) -> list[ChunkForEmbedding]:
+    rows = connection.execute(
+        """
+        SELECT id, content
+        FROM chunks
+        WHERE embedding IS NULL OR embedding_model IS DISTINCT FROM %s
+        """,
+        (embedding_model,),
+    ).fetchall()
+    return [
+        {"id": chunk_id, "content": content}
+        for chunk_id, content in rows
+    ]
+
+
+def store_chunk_embedding(
+    connection: Connection,
+    chunk_id: int,
+    embedding: list[float],
+    embedding_model: str,
+) -> None:
+    if len(embedding) != EMBEDDING_DIMENSIONS:
+        raise ValueError(
+            f"Embedding must contain {EMBEDDING_DIMENSIONS} dimensions"
+        )
+    embedding_text = "[" + ",".join(format(value, ".17g") for value in embedding) + "]"
+    connection.execute(
+        """
+        UPDATE chunks
+        SET embedding = %s::vector,
+            embedding_model = %s
+        WHERE id = %s
+        """,
+        (embedding_text, embedding_model, chunk_id),
+    )

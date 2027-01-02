@@ -46,13 +46,13 @@ uv run --env-file .env fastapi dev app/api/api.py
 
 ## Ingest the PostgreSQL documentation
 
-With `DATABASE_URL` set as above, run:
+With `DATABASE_URL` and `GEMINI_API_KEY` set as above, run:
 
 ```bash
 uv run --env-file .env python -m ingest.pipeline
 ```
 
-This loads the seven PostgreSQL 19 pages listed in `CORPUS.md`, chunks their cleaned text, and skips matching source/content hashes on sequential reruns. It does not create tables or generate embeddings. The current database has no unique constraint on `(source, content_hash)`, so run ingestion sequentially; simultaneous runs are not protected against duplicates.
+This loads the seven PostgreSQL 19 pages listed in `CORPUS.md`, chunks their cleaned text, and skips matching source/content hashes on sequential reruns. It requests 768-dimensional embeddings from `gemini-embedding-001`, using `RETRIEVAL_DOCUMENT` for stored chunks and `RETRIEVAL_QUERY` for later questions. HTTP 429 responses retry with bounded exponential backoff. A second run updates no chunks already stored with the selected model and makes no embedding API calls. The current database has no unique constraint on `(source, content_hash)`, so run ingestion sequentially; simultaneous runs are not protected against duplicates.
 
 ## Results
 Not measured yet.
