@@ -25,6 +25,7 @@ Do not add LangChain, LlamaIndex or other new dependencies without asking.
 ## Commands
 - `pytest` runs unit tests
 - `python -m evals.run` runs evaluations
+- `uv run --env-file .env python -m ingest.pipeline` loads the PostgreSQL 19 corpus and inserts missing chunks; it requires `DATABASE_URL`
 
 Update this section if the commands change. If a command does not exist yet, say so.
 
