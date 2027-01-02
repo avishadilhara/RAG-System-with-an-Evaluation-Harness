@@ -72,7 +72,7 @@ Python, FastAPI, Neon Postgres + pgvector, Gemini embeddings, Groq (OpenRouter f
 
 **Done when:** all chunks have vectors and a second run makes no API calls.
 
-**Verification:** All 33 unit tests pass, including mocked checks for 768 dimensions, document/query task types, 429 retries, and a second run making no API calls. A live smoke test generated one `gemini-embedding-001` vector and verified pgvector write/read inside a transaction, then rolled it back. The full corpus has not yet been embedded and a second full ingestion run has not been tested, so the "Done when" check remains outstanding. Gemini model and rate-limit documentation: [Embeddings](https://ai.google.dev/gemini-api/docs/embeddings) and [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).
+**Verification:** All 33 unit tests pass, including mocked checks for 768 dimensions, document/query task types, and bounded 429 retries. The live preflight found 122 chunks across seven sources, all needing `gemini-embedding-001` vectors. The first full run embedded 122 chunks and inserted no new chunks. Database checks confirmed 122/122 rows have non-NULL 768-dimensional vectors tagged with `gemini-embedding-001`. A second full run processed 122 chunks, inserted 0, and embedded 0; because the pipeline calls Gemini only for chunks missing the selected model, this run made no embedding API calls. Live calls were sequential; the test suite simulates 429 responses rather than probing the project's live quota. Gemini model and rate-limit documentation: [Embeddings](https://ai.google.dev/gemini-api/docs/embeddings) and [Rate limits](https://ai.google.dev/gemini-api/docs/rate-limits).
 
 ## Task 5: Vector search
 - [ ] Write `search(question, k=5)` using cosine distance (`<=>`).
